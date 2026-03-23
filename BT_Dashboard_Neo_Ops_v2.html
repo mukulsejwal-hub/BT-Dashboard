@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BT% Dashboard — Neo Ops</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f5f5f3;color:#1a1a1a;min-height:100vh;padding:24px 20px 48px}
+.container{max-width:960px;margin:0 auto}
+.header{margin-bottom:20px}
+.header h1{font-size:20px;font-weight:600;color:#1a1a1a}
+.header p{font-size:13px;color:#777;margin-top:3px}
+.section-title{font-size:11px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:.05em;margin-bottom:12px}
+.card{background:#fff;border:1px solid #e8e8e4;border-radius:12px;padding:20px;margin-bottom:16px}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+.pill{padding:5px 15px;border-radius:99px;font-size:12px;font-weight:500;cursor:pointer;border:1px solid #d0d0cc;background:#fff;color:#555;transition:all .15s}
+.pill:hover{border-color:#1F4E79;color:#1F4E79}
+.pill.active{background:#1F4E79;color:#fff;border-color:#1F4E79}
+.pill.sm{padding:4px 11px;font-size:11px}
+.pill.sm.active{background:#444;border-color:#444}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;margin-bottom:16px}
+.metrics-wide{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;margin-bottom:16px}
+@media(max-width:600px){.metrics,.metrics-wide{grid-template-columns:repeat(2,1fr)}}
+.mc{background:#fff;border:1px solid #e8e8e4;border-radius:10px;padding:13px 15px}
+.mc-label{font-size:10px;color:#999;text-transform:uppercase;letter-spacing:.04em;margin-bottom:5px}
+.mc-val{font-size:22px;font-weight:600;color:#1a1a1a;line-height:1}
+.mc-sub{font-size:11px;color:#888;margin-top:4px}
+.mc-val.good{color:#1D9E75}.mc-val.bad{color:#E24B4A}.mc-val.warn{color:#BA7517}
+.cmp-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:11px;margin-bottom:16px}
+.cmp-card{background:#fff;border:1px solid #e8e8e4;border-radius:10px;padding:13px 15px}
+.cmp-title{font-size:10px;font-weight:600;color:#999;text-transform:uppercase;letter-spacing:.04em;margin-bottom:10px}
+.cmp-row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid #f0f0ee}
+.cmp-row:last-child{border-bottom:none}
+.cmp-city{font-size:12px;color:#555}
+.cmp-vals{display:flex;gap:12px;font-size:12px}
+.cmp-old{color:#aaa}.cmp-new{font-weight:600;color:#1a1a1a}
+.cmp-arrow{font-size:11px;font-weight:600}
+.up{color:#E24B4A}.down{color:#1D9E75}.flat{color:#888}
+.legend-row{display:flex;flex-wrap:wrap;gap:8px 16px;margin-bottom:14px}
+.leg{display:flex;align-items:center;gap:5px;font-size:12px;color:#666}
+.leg-sq{width:10px;height:10px;border-radius:2px;flex-shrink:0}
+.cat-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.cat-controls label{font-size:12px;color:#666;font-weight:500}
+.cat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media(max-width:500px){.cat-grid{grid-template-columns:repeat(2,1fr)}}
+.cat-card{background:#f7f7f5;border:1px solid #e8e8e4;border-radius:8px;padding:12px 13px}
+.cat-name{font-size:11px;color:#888;margin-bottom:3px}
+.cat-val{font-size:18px;font-weight:600;color:#1a1a1a}
+.cat-share{font-size:11px;color:#aaa;margin-top:2px}
+.bar-wrap{height:5px;background:#eee;border-radius:3px;margin-top:7px}
+.bar-fill{height:5px;border-radius:3px}
+.divider{height:1px;background:#f0f0ee;margin:16px 0}
+.footer{font-size:11px;color:#bbb;text-align:center;margin-top:28px}
+select{font-size:12px;padding:4px 8px;border:1px solid #d0d0cc;border-radius:6px;background:#fff;color:#444;cursor:pointer;outline:none}
+select:hover{border-color:#1F4E79}
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <h1>BT% Dashboard — Neo Ops</h1>
+    <p>Aug '25 – Mar '26 &nbsp;·&nbsp; Target: 8.9%</p>
+  </div>
+
+  <div class="pills" id="cityPills">
+    <div class="pill active" onclick="selectCity('Grand Total')">All cities</div>
+    <div class="pill" onclick="selectCity('Bangalore')">Bangalore</div>
+    <div class="pill" onclick="selectCity('Gurgaon')">Gurgaon</div>
+    <div class="pill" onclick="selectCity('Hyderabad')">Hyderabad</div>
+    <div class="pill" onclick="selectCity('Lucknow')">Lucknow</div>
+    <div class="pill" onclick="selectCity('Mumbai')">Mumbai</div>
+  </div>
+
+  <div class="metrics" id="metricCards"></div>
+
+  <div class="card">
+    <div class="section-title" id="trendLabel">BT% trend — all cities</div>
+    <div class="legend-row" id="legendRow"></div>
+    <div style="position:relative;width:100%;height:270px">
+      <canvas id="trendChart"></canvas>
+    </div>
+  </div>
+
+  <div class="cmp-grid">
+    <div class="cmp-card">
+      <div class="cmp-title" id="cmpTitle1">Jan vs Feb — BT%</div>
+      <div id="cmpJanFeb"></div>
+    </div>
+    <div class="cmp-card">
+      <div class="cmp-title" id="cmpTitle2">Feb vs Mar — BT%</div>
+      <div id="cmpFebMar"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">BT/100k & response rate</div>
+    <div style="position:relative;width:100%;height:220px">
+      <canvas id="credChart"></canvas>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">BT category breakdown</div>
+    <div class="cat-controls">
+      <label>Month:</label>
+      <select id="catMonth" onchange="renderCats()">
+        <option value="Aug">Aug '25</option>
+        <option value="Sep">Sep '25</option>
+        <option value="Oct">Oct '25</option>
+        <option value="Nov">Nov '25</option>
+        <option value="Dec">Dec '25</option>
+        <option value="Jan">Jan '26</option>
+        <option value="Feb" selected>Feb '26</option>
+        <option value="Mar">Mar '26</option>
+      </select>
+      <label style="margin-left:8px">City:</label>
+      <select id="catCity" onchange="renderCats()">
+        <option value="Grand Total">All cities</option>
+        <option value="Bangalore">Bangalore</option>
+        <option value="Gurgaon">Gurgaon</option>
+        <option value="Hyderabad">Hyderabad</option>
+        <option value="Lucknow">Lucknow</option>
+        <option value="Mumbai">Mumbai</option>
+      </select>
+    </div>
+    <div class="cat-grid" id="catGrid"></div>
+  </div>
+
+  <div class="footer">Neo Ops · Internal use only · Data: Aug '25 – Mar '26 · Mar '26 is partial month</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+const MONTHS = ['Aug','Sep','Oct','Nov','Dec','Jan','Feb','Mar'];
+const MONTH_LABELS = ["Aug '25","Sep '25","Oct '25","Nov '25","Dec '25","Jan '26","Feb '26","Mar '26"];
+const TARGET = 8.9;
+const CITIES = ['Bangalore','Gurgaon','Hyderabad','Lucknow','Mumbai','Grand Total'];
+const CITY_COLORS = {
+  'Bangalore':'#1D9E75','Gurgaon':'#D85A30','Hyderabad':'#BA7517',
+  'Lucknow':'#7F77DD','Mumbai':'#D4537E','Grand Total':'#378ADD'
+};
+const CAT_COLORS = {
+  OC:'#378ADD',Equipment:'#D85A30',Facilities:'#1D9E75',
+  Trainer:'#7F77DD',Ventilation:'#BA7517',Cleanliness:'#D4537E'
+};
+
+const DATA = {
+  Aug: {
+    Bangalore:   {OC:2.30,Equipment:2.62,Facilities:1.28,Trainer:1.71,Ventilation:1.28,Cleanliness:1.23,bt:9.18,bt100k:298.4,rr:3.25},
+    Gurgaon:     {OC:5.02,Equipment:4.84,Facilities:2.06,Trainer:3.05,Ventilation:3.59,Cleanliness:1.97,bt:16.59,bt100k:428.7,rr:2.58},
+    Hyderabad:   {OC:3.36,Equipment:4.06,Facilities:1.19,Trainer:1.93,Ventilation:1.39,Cleanliness:1.34,bt:9.60,bt100k:333.0,rr:3.47},
+    Lucknow:     {OC:0,Equipment:0,Facilities:0,Trainer:0,Ventilation:0,Cleanliness:0,bt:0,bt100k:0,rr:0},
+    Mumbai:      {OC:0.74,Equipment:2.96,Facilities:0,Trainer:0,Ventilation:2.22,Cleanliness:0.74,bt:7.41,bt100k:193.4,rr:2.61},
+    'Grand Total':{OC:3.01,Equipment:3.40,Facilities:1.36,Trainer:1.95,Ventilation:1.70,Cleanliness:1.37,bt:10.45,bt100k:330.4,rr:3.16}
+  },
+  Sep: {
+    Bangalore:   {OC:2.77,Equipment:2.68,Facilities:0.82,Trainer:2.35,Ventilation:1.41,Cleanliness:1.27,bt:9.70,bt100k:314.2,rr:3.24},
+    Gurgaon:     {OC:6.26,Equipment:5.12,Facilities:1.92,Trainer:5.27,Ventilation:3.70,Cleanliness:2.63,bt:16.44,bt100k:403.2,rr:2.45},
+    Hyderabad:   {OC:3.18,Equipment:4.15,Facilities:1.25,Trainer:2.16,Ventilation:1.65,Cleanliness:2.10,bt:11.14,bt100k:341.2,rr:3.06},
+    Lucknow:     {OC:0,Equipment:0,Facilities:0,Trainer:0,Ventilation:1.64,Cleanliness:0,bt:1.64,bt100k:88.7,rr:5.41},
+    Mumbai:      {OC:0,Equipment:3.66,Facilities:1.22,Trainer:3.66,Ventilation:1.83,Cleanliness:1.22,bt:10.98,bt100k:332.5,rr:3.03},
+    'Grand Total':{OC:3.43,Equipment:3.47,Facilities:1.12,Trainer:2.85,Ventilation:1.90,Cleanliness:1.70,bt:11.23,bt100k:339.9,rr:3.03}
+  },
+  Oct: {
+    Bangalore:   {OC:2.43,Equipment:2.54,Facilities:0.76,Trainer:2.28,Ventilation:1.43,Cleanliness:1.26,bt:9.25,bt100k:327.9,rr:3.54},
+    Gurgaon:     {OC:4.34,Equipment:4.34,Facilities:1.99,Trainer:5.06,Ventilation:2.80,Cleanliness:2.53,bt:15.46,bt100k:307.1,rr:1.99},
+    Hyderabad:   {OC:3.11,Equipment:4.47,Facilities:1.24,Trainer:2.55,Ventilation:2.09,Cleanliness:1.70,bt:10.92,bt100k:319.9,rr:2.93},
+    Lucknow:     {OC:1.52,Equipment:2.13,Facilities:1.52,Trainer:0.30,Ventilation:0.61,Cleanliness:0,bt:6.99,bt100k:439.6,rr:6.29},
+    Mumbai:      {OC:0,Equipment:3.05,Facilities:0.61,Trainer:3.66,Ventilation:1.83,Cleanliness:1.22,bt:6.10,bt100k:185.0,rr:3.03},
+    'Grand Total':{OC:2.76,Equipment:3.21,Facilities:1.07,Trainer:2.67,Ventilation:1.74,Cleanliness:1.48,bt:10.32,bt100k:320.8,rr:3.11}
+  },
+  Nov: {
+    Bangalore:   {OC:2.83,Equipment:2.40,Facilities:0.62,Trainer:1.64,Ventilation:1.22,Cleanliness:0.71,bt:8.17,bt100k:410.8,rr:5.03},
+    Gurgaon:     {OC:4.50,Equipment:3.44,Facilities:1.19,Trainer:3.13,Ventilation:1.94,Cleanliness:2.38,bt:15.31,bt100k:459.2,rr:3.00},
+    Hyderabad:   {OC:3.23,Equipment:2.89,Facilities:0.93,Trainer:1.17,Ventilation:1.00,Cleanliness:1.00,bt:9.15,bt100k:417.7,rr:4.56},
+    Lucknow:     {OC:1.52,Equipment:1.52,Facilities:2.12,Trainer:0.61,Ventilation:0.30,Cleanliness:0.61,bt:6.06,bt100k:373.2,rr:6.16},
+    Mumbai:      {OC:0.43,Equipment:5.19,Facilities:1.30,Trainer:2.60,Ventilation:0.43,Cleanliness:2.60,bt:8.66,bt100k:398.1,rr:4.60},
+    'Grand Total':{OC:3.05,Equipment:2.66,Facilities:0.81,Trainer:1.71,Ventilation:1.22,Cleanliness:1.01,bt:9.23,bt100k:420.5,rr:4.56}
+  },
+  Dec: {
+    Bangalore:   {OC:2.28,Equipment:2.34,Facilities:0.50,Trainer:1.44,Ventilation:1.20,Cleanliness:0.74,bt:7.92,bt100k:339.3,rr:4.28},
+    Gurgaon:     {OC:3.74,Equipment:2.60,Facilities:0.95,Trainer:2.85,Ventilation:1.01,Cleanliness:2.41,bt:12.36,bt100k:324.2,rr:2.62},
+    Hyderabad:   {OC:3.34,Equipment:2.60,Facilities:1.02,Trainer:2.01,Ventilation:1.26,Cleanliness:1.30,bt:10.03,bt100k:390.3,rr:3.89},
+    Lucknow:     {OC:1.67,Equipment:3.33,Facilities:0.83,Trainer:4.58,Ventilation:0.83,Cleanliness:0.42,bt:8.33,bt100k:369.8,rr:4.44},
+    Mumbai:      {OC:0,Equipment:1.50,Facilities:1.00,Trainer:2.00,Ventilation:0.50,Cleanliness:2.00,bt:4.00,bt100k:166.3,rr:4.16},
+    'Grand Total':{OC:2.67,Equipment:2.44,Facilities:0.70,Trainer:1.85,Ventilation:1.17,Cleanliness:1.12,bt:8.97,bt100k:345.4,rr:3.85}
+  },
+  Jan: {
+    Bangalore:   {OC:3.30,Equipment:2.68,Facilities:0.67,Trainer:2.06,Ventilation:1.02,Cleanliness:0.94,bt:9.93,bt100k:567,rr:5.71},
+    Gurgaon:     {OC:4.19,Equipment:4.37,Facilities:0.97,Trainer:3.53,Ventilation:0.97,Cleanliness:1.77,bt:13.29,bt100k:469,rr:3.53},
+    Hyderabad:   {OC:3.06,Equipment:2.59,Facilities:0.56,Trainer:1.34,Ventilation:1.11,Cleanliness:1.06,bt:7.68,bt100k:381,rr:4.96},
+    Lucknow:     {OC:3.09,Equipment:1.65,Facilities:1.13,Trainer:1.95,Ventilation:0.72,Cleanliness:1.23,bt:9.26,bt100k:806,rr:8.70},
+    Mumbai:      {OC:0.43,Equipment:3.04,Facilities:0.87,Trainer:2.17,Ventilation:0.43,Cleanliness:1.30,bt:7.83,bt100k:362,rr:4.62},
+    'Grand Total':{OC:3.32,Equipment:2.82,Facilities:0.71,Trainer:2.10,Ventilation:1.01,Cleanliness:1.09,bt:9.84,bt100k:515,rr:5.23}
+  },
+  Feb: {
+    Bangalore:   {OC:3.09,Equipment:2.51,Facilities:0.73,Trainer:1.41,Ventilation:1.38,Cleanliness:0.70,bt:8.96,bt100k:463,rr:5.17},
+    Gurgaon:     {OC:4.19,Equipment:3.57,Facilities:1.74,Trainer:4.13,Ventilation:2.65,Cleanliness:1.58,bt:13.63,bt100k:432,rr:3.17},
+    Hyderabad:   {OC:3.67,Equipment:4.12,Facilities:0.78,Trainer:1.80,Ventilation:1.66,Cleanliness:1.54,bt:10.44,bt100k:572,rr:5.48},
+    Lucknow:     {OC:2.45,Equipment:1.89,Facilities:0.44,Trainer:1.89,Ventilation:1.11,Cleanliness:1.11,bt:8.12,bt100k:615,rr:7.57},
+    Mumbai:      {OC:0.52,Equipment:2.09,Facilities:0,Trainer:2.09,Ventilation:0.52,Cleanliness:0.52,bt:7.33,bt100k:322,rr:4.40},
+    'Grand Total':{OC:3.29,Equipment:2.99,Facilities:0.83,Trainer:1.85,Ventilation:1.57,Cleanliness:1.03,bt:9.79,bt100k:485,rr:4.95}
+  },
+  Mar: {
+    Bangalore:   {OC:3.49,Equipment:3.26,Facilities:0.94,Trainer:2.00,Ventilation:1.50,Cleanliness:1.11,bt:11.21,bt100k:652,rr:5.82},
+    Gurgaon:     {OC:3.86,Equipment:3.68,Facilities:1.62,Trainer:3.23,Ventilation:3.95,Cleanliness:2.52,bt:15.27,bt100k:537,rr:3.52},
+    Hyderabad:   {OC:2.69,Equipment:2.88,Facilities:0.61,Trainer:1.50,Ventilation:1.19,Cleanliness:1.42,bt:8.79,bt100k:533,rr:6.07},
+    Lucknow:     {OC:2.58,Equipment:1.66,Facilities:0.55,Trainer:1.85,Ventilation:2.03,Cleanliness:1.11,bt:7.93,bt100k:641,rr:8.07},
+    Mumbai:      {OC:0,Equipment:2.74,Facilities:0.68,Trainer:2.05,Ventilation:1.37,Cleanliness:0,bt:6.85,bt100k:390,rr:5.70},
+    'Grand Total':{OC:3.23,Equipment:3.12,Facilities:0.91,Trainer:2.00,Ventilation:1.71,Cleanliness:1.32,bt:10.81,bt100k:602,rr:5.57}
+  }
+};
+
+let trendChart = null, credChart = null;
+let currentCity = 'Grand Total';
+
+function pct(v){ return v.toFixed(1)+'%'; }
+function avg(arr){ return arr.reduce((a,b)=>a+b,0)/arr.length; }
+function getBTSeries(city){ return MONTHS.map(m => DATA[m][city] ? DATA[m][city].bt : null); }
+function getBT100kSeries(city){ return MONTHS.map(m => DATA[m][city] ? DATA[m][city].bt100k : null); }
+function getRRSeries(city){ return MONTHS.map(m => DATA[m][city] ? DATA[m][city].rr : null); }
+
+function arrowHtml(old, nw){
+  const d = nw - old;
+  const cls = d > 0.1 ? 'up' : d < -0.1 ? 'down' : 'flat';
+  const sym = d > 0.1 ? '▲' : d < -0.1 ? '▼' : '—';
+  return `<span class="cmp-arrow ${cls}">${sym} ${Math.abs(d).toFixed(1)}%</span>`;
+}
+
+function selectCity(city){
+  currentCity = city;
+  document.querySelectorAll('#cityPills .pill').forEach(p => {
+    const lbl = p.textContent.trim();
+    p.classList.toggle('active', lbl === 'All cities' ? city === 'Grand Total' : lbl === city);
+  });
+  renderMetrics();
+  renderTrend();
+  renderComparisons();
+  renderCredChart();
+}
+
+function renderMetrics(){
+  const series = getBTSeries(currentCity);
+  const valid = series.filter(v=>v!==null);
+  const avgBT = avg(valid);
+  const jan = DATA.Jan[currentCity].bt;
+  const feb = DATA.Feb[currentCity].bt;
+  const mar = DATA.Mar[currentCity].bt;
+  const gap = avgBT - TARGET;
+  const monthsBelow = valid.filter(v=>v<=TARGET).length;
+
+  const gc = v => v <= TARGET ? 'good' : v <= 12 ? 'warn' : 'bad';
+
+  document.getElementById('metricCards').innerHTML = `
+    <div class="mc">
+      <div class="mc-label">Avg BT% — full period</div>
+      <div class="mc-val ${gc(avgBT)}">${pct(avgBT)}</div>
+      <div class="mc-sub">Target: ${TARGET}% &nbsp;|&nbsp; Gap: ${gap>0?'+':''}${pct(gap)}</div>
+    </div>
+    <div class="mc">
+      <div class="mc-label">Latest — Mar '26</div>
+      <div class="mc-val ${gc(mar)}">${pct(mar)}</div>
+      <div class="mc-sub">vs Feb: <span style="color:${mar>feb?'#E24B4A':'#1D9E75'};font-weight:600">${mar>feb?'+':''}${(mar-feb).toFixed(1)}%</span></div>
+    </div>
+    <div class="mc">
+      <div class="mc-label">Months at/below 8.9%</div>
+      <div class="mc-val">${monthsBelow}<span style="font-size:14px;font-weight:400;color:#999"> / ${valid.length}</span></div>
+      <div class="mc-sub">Aug '25 – Mar '26</div>
+    </div>
+  `;
+}
+
+function renderComparisons(){
+  const cities = currentCity === 'Grand Total'
+    ? ['Bangalore','Gurgaon','Hyderabad','Lucknow','Mumbai','Grand Total']
+    : [currentCity];
+
+  function buildCmp(containerId, mOld, mNew, labelId, title){
+    document.getElementById(labelId).textContent = title + (currentCity !== 'Grand Total' ? ` — ${currentCity}` : '');
+    document.getElementById(containerId).innerHTML = cities.map(c => {
+      const d = DATA[mNew][c], dOld = DATA[mOld][c];
+      if(!d||!dOld) return '';
+      const lbl = c === 'Grand Total' ? 'All cities' : c;
+      return `<div class="cmp-row">
+        <span class="cmp-city">${lbl}</span>
+        <div class="cmp-vals">
+          <span class="cmp-old">${pct(dOld.bt)}</span>
+          <span class="cmp-new">${pct(d.bt)}</span>
+          ${arrowHtml(dOld.bt, d.bt)}
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  buildCmp('cmpJanFeb','Jan','Feb','cmpTitle1','Jan → Feb BT%');
+  buildCmp('cmpFebMar','Feb','Mar','cmpTitle2','Feb → Mar BT%');
+}
+
+function renderTrend(){
+  const isAll = currentCity === 'Grand Total';
+  document.getElementById('trendLabel').textContent = isAll
+    ? 'BT% trend — all cities' : `BT% trend — ${currentCity}`;
+
+  const datasets = [{
+    label:'Target 8.9%', data:Array(8).fill(TARGET),
+    borderColor:'#E24B4A', borderWidth:1.5, borderDash:[6,4],
+    pointRadius:0, tension:0, fill:false
+  }];
+
+  if(isAll){
+    ['Bangalore','Gurgaon','Hyderabad','Lucknow','Mumbai'].forEach(c=>{
+      datasets.push({label:c, data:getBTSeries(c), borderColor:CITY_COLORS[c],
+        borderWidth:1.5, pointRadius:3, pointHoverRadius:5, tension:0.35, fill:false});
+    });
+    datasets.push({label:'Grand Total', data:getBTSeries('Grand Total'),
+      borderColor:'#378ADD', borderWidth:3, pointRadius:4, pointHoverRadius:6, tension:0.35, fill:false});
+  } else {
+    datasets.push({label:currentCity, data:getBTSeries(currentCity),
+      borderColor:CITY_COLORS[currentCity], backgroundColor:CITY_COLORS[currentCity]+'18',
+      borderWidth:2.5, pointRadius:5, pointHoverRadius:7, tension:0.35, fill:true});
+  }
+
+  const legItems = datasets.filter(d=>d.label!=='Target 8.9%')
+    .map(d=>`<div class="leg"><div class="leg-sq" style="background:${d.borderColor}"></div>${d.label}</div>`).join('');
+  document.getElementById('legendRow').innerHTML = legItems +
+    `<div class="leg"><div class="leg-sq" style="background:#E24B4A;opacity:.7"></div>Target 8.9%</div>`;
+
+  if(trendChart){ trendChart.destroy(); trendChart=null; }
+  trendChart = new Chart(document.getElementById('trendChart'),{
+    type:'line', data:{labels:MONTH_LABELS, datasets},
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      interaction:{mode:'index',intersect:false},
+      plugins:{
+        legend:{display:false},
+        tooltip:{
+          backgroundColor:'#fff', borderColor:'#e0e0dc', borderWidth:1,
+          titleColor:'#333', bodyColor:'#555', padding:10,
+          callbacks:{label:ctx=>` ${ctx.dataset.label}: ${ctx.parsed.y.toFixed(1)}%`}
+        }
+      },
+      scales:{
+        x:{grid:{color:'rgba(0,0,0,0.04)'},ticks:{font:{size:11},color:'#888',autoSkip:false}},
+        y:{min:0,max:20,grid:{color:'rgba(0,0,0,0.04)'},ticks:{font:{size:11},color:'#888',callback:v=>v+'%'}}
+      }
+    }
+  });
+}
+
+function renderCredChart(){
+  const cities = currentCity === 'Grand Total'
+    ? ['Bangalore','Gurgaon','Hyderabad','Lucknow','Mumbai']
+    : [currentCity];
+
+  const bt100kData = cities.map(c => DATA.Feb[c].bt100k);
+  const rrData = cities.map(c => +(DATA.Feb[c].rr).toFixed(2));
+
+  if(credChart){ credChart.destroy(); credChart=null; }
+  credChart = new Chart(document.getElementById('credChart'),{
+    type:'bar',
+    data:{
+      labels: cities.map(c => c === 'Grand Total' ? 'All cities' : c),
+      datasets:[
+        {label:'BT/100k',data:bt100kData,backgroundColor:cities.map(c=>CITY_COLORS[c]+'cc'),
+         borderRadius:4,yAxisID:'y'},
+        {label:'Response rate %',data:rrData,backgroundColor:cities.map(c=>CITY_COLORS[c]+'44'),
+         borderRadius:4,yAxisID:'y2',type:'line',borderColor:cities.map(c=>CITY_COLORS[c]),
+         borderWidth:2,pointRadius:5,pointHoverRadius:7,tension:0.3,fill:false}
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      interaction:{mode:'index',intersect:false},
+      plugins:{
+        legend:{display:false},
+        tooltip:{
+          backgroundColor:'#fff', borderColor:'#e0e0dc', borderWidth:1,
+          titleColor:'#333', bodyColor:'#555', padding:10,
+          callbacks:{
+            label:ctx => ctx.dataset.label === 'BT/100k'
+              ? ` BT/100k: ${ctx.parsed.y.toFixed(0)}`
+              : ` Response rate: ${ctx.parsed.y.toFixed(2)}%`
+          }
+        }
+      },
+      scales:{
+        x:{grid:{color:'rgba(0,0,0,0.04)'},ticks:{font:{size:11},color:'#888'}},
+        y:{position:'left',grid:{color:'rgba(0,0,0,0.04)'},
+           ticks:{font:{size:11},color:'#888'},
+           title:{display:true,text:'BT / 100k',font:{size:10},color:'#aaa'}},
+        y2:{position:'right',grid:{drawOnChartArea:false},
+            ticks:{font:{size:11},color:'#888',callback:v=>v+'%'},
+            title:{display:true,text:'Response rate',font:{size:10},color:'#aaa'}}
+      }
+    }
+  });
+
+  const legHtml = cities.map(c=>`
+    <div class="leg">
+      <div class="leg-sq" style="background:${CITY_COLORS[c]}"></div>
+      ${c === 'Grand Total' ? 'All cities' : c}
+    </div>`).join('') +
+    `<div class="leg" style="margin-left:8px">
+      <svg width="18" height="2" style="margin-right:4px"><line x1="0" y1="1" x2="18" y2="1" stroke="#888" stroke-width="2"/></svg>
+      Response rate (line)
+    </div>`;
+
+  const existing = document.getElementById('credLegend');
+  if(existing) existing.remove();
+  const legDiv = document.createElement('div');
+  legDiv.id = 'credLegend';
+  legDiv.className = 'legend-row';
+  legDiv.style.cssText = 'margin-bottom:10px;margin-top:-4px';
+  legDiv.innerHTML = legHtml;
+  document.getElementById('credChart').parentElement.parentElement.insertBefore(
+    legDiv, document.getElementById('credChart').parentElement
+  );
+}
+
+function renderCats(){
+  const month = document.getElementById('catMonth').value;
+  const city  = document.getElementById('catCity').value;
+  const d = DATA[month] && DATA[month][city] ? DATA[month][city] : null;
+  if(!d){ document.getElementById('catGrid').innerHTML='<p style="color:#aaa;font-size:13px">No data</p>'; return; }
+
+  const cats = {OC:d.OC,Equipment:d.Equipment,Facilities:d.Facilities,
+                Trainer:d.Trainer,Ventilation:d.Ventilation,Cleanliness:d.Cleanliness};
+  const total  = Object.values(cats).reduce((a,b)=>a+b,0);
+  const maxVal = Math.max(...Object.values(cats));
+
+  document.getElementById('catGrid').innerHTML = Object.entries(cats)
+    .sort((a,b)=>b[1]-a[1])
+    .map(([name,val])=>{
+      const bar   = maxVal>0 ? (val/maxVal*100).toFixed(0) : 0;
+      const share = total>0  ? ((val/total)*100).toFixed(0) : 0;
+      return `<div class="cat-card">
+        <div class="cat-name">${name}</div>
+        <div class="cat-val">${val.toFixed(2)}%</div>
+        <div class="cat-share">${share}% of category BTs</div>
+        <div class="bar-wrap"><div class="bar-fill" style="width:${bar}%;background:${CAT_COLORS[name]}"></div></div>
+      </div>`;
+    }).join('');
+}
+
+selectCity('Grand Total');
+renderCats();
+</script>
+</body>
+</html>
